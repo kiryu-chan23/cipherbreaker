@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CipherBreaker</title>
+  <style>
+    :root {
+      --bg:         #080808;
+      --surface:    #101010;
+      --border:     #1c3a1c;
+      --green:      #00ff41;
+      --green-dim:  #00b82e;
+      --green-dark: #004d10;
+      --amber:      #ffb000;
+      --red:        #ff3c3c;
+      --text:       #b8ffb8;
+      --muted:      #3d7a3d;
+      --mono:       'Courier New', Courier, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--green);
+      font-family: var(--mono);
+      min-height: 100vh;
+      padding: 24px 20px 40px;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    header {
+      text-align: center;
+      padding-bottom: 28px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: clamp(1.6rem, 4vw, 2.6rem);
+      letter-spacing: .35em;
+      text-shadow: 0 0 18px var(--green), 0 0 40px #00ff4155;
+    }
+
+    header h1 span { color: var(--muted); }
+
+    header p {
+      margin-top: 8px;
+      font-size: .78rem;
+      letter-spacing: .22em;
+      color: var(--muted);
+    }
+
+    /* ── Layout ─────────────────────────────────────────── */
+    .container { max-width: 1080px; margin: 0 auto; }
+
+    /* ── Input area ─────────────────────────────────────── */
+    .field-label {
+      font-size: .72rem;
+      letter-spacing: .18em;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    textarea#cipherInput {
+      width: 100%;
+      height: 130px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .92rem;
+      padding: 12px 14px;
+      resize: vertical;
+      outline: none;
+      transition: border-color .15s;
+      margin-bottom: 20px;
+    }
+
+    textarea#cipherInput:focus { border-color: var(--green); }
+    textarea#cipherInput::placeholder { color: #1a4a1a; }
+
+    /* ── Tabs ────────────────────────────────────────────── */
+    .tab-bar {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .78rem;
+      letter-spacing: .12em;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+
+    .tab-btn:hover { color: var(--green); }
+
+    .tab-btn.active {
+      color: var(--green);
+      border-bottom-color: var(--green);
+      text-shadow: 0 0 8px var(--green);
+    }
+
+    .tab-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: none;
+      padding: 22px 20px;
+      min-height: 320px;
+    }
+
+    .tab-panel.active { display: block; }
+
+    /* ── Buttons ─────────────────────────────────────────── */
+    .btn {
+      background: none;
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: .78rem;
+      letter-spacing: .14em;
+      padding: 7px 18px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+
+    .btn:hover { background: var(--green); color: var(--bg); }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .btn-row input[type="text"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .88rem;
+      padding: 7px 12px;
+      outline: none;
+      transition: border-color .15s;
+      width: 180px;
+      text-transform: uppercase;
+    }
+
+    .btn-row input[type="text"]:focus { border-color: var(--green); }
+
+    /* ── Output box ──────────────────────────────────────── */
+    .out-label {
+      font-size: .72rem;
+      letter-spacing: .16em;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .output {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .88rem;
+      padding: 13px 14px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      min-height: 72px;
+      line-height: 1.5;
+    }
+
+    .output.is-error { color: var(--red); border-color: #4a1010; }
+
+    /* ── Frequency chart ─────────────────────────────────── */
+    #freq-meta {
+      font-size: .75rem;
+      color: var(--muted);
+      letter-spacing: .1em;
+      margin-bottom: 14px;
+    }
+
+    .freq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 5px 16px;
+    }
+
+    .freq-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: .82rem;
+    }
+
+    .freq-ltr {
+      width: 16px;
+      color: var(--green);
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .freq-track {
+      flex: 1;
+      height: 12px;
+      background: #0d1a0d;
+    }
+
+    .freq-fill {
+      height: 100%;
+      background: var(--green-dim);
+      transition: width .35s ease;
+    }
+
+    .freq-pct {
+      width: 44px;
+      text-align: right;
+      color: var(--muted);
+      font-size: .72rem;
+      flex-shrink: 0;
+    }
+
+    /* ── Caesar table ────────────────────────────────────── */
+    .caesar-wrap { overflow-x: auto; }
+
+    table.caesar-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .83rem;
+    }
+
+    .caesar-tbl th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: normal;
+      letter-spacing: .1em;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .caesar-tbl td {
+      padding: 5px 10px;
+      color: var(--text);
+      border-bottom: 1px solid #111;
+      word-break: break-word;
+    }
+
+    .caesar-tbl tr:hover td { background: #0d1f0d; color: var(--green); }
+
+    .caesar-tbl .td-shift { color: var(--amber); width: 70px; }
+
+    /* ── Utility sub-tabs ────────────────────────────────── */
+    .util-bar {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 18px;
+    }
+
+    .util-tab {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .75rem;
+      letter-spacing: .12em;
+      padding: 5px 14px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+
+    .util-tab:hover { color: var(--green); border-color: var(--green); }
+
+    .util-tab.active {
+      background: var(--green);
+      color: var(--bg);
+      border-color: var(--green);
+    }
+
+    .util-panel { display: none; }
+    .util-panel.active { display: block; }
+
+    /* ── Footer ──────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .7rem;
+      letter-spacing: .18em;
+      margin-top: 36px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1><span>[</span> CIPHERBREAKER <span>]</span></h1>
+    <p>CRYPTANALYSIS TERMINAL &mdash; v1.0.0</p>
+  </header>
+
+  <!-- ── Cipher Input ─────────────────────────────────────── -->
+  <div class="field-label">// CIPHER INPUT</div>
+  <textarea id="cipherInput" placeholder="Paste ciphertext here..."></textarea>
+
+  <!-- ── Tab Bar ──────────────────────────────────────────── -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="frequency">FREQ ANALYSIS</button>
+    <button class="tab-btn" data-tab="caesar">CAESAR BRUTE FORCE</button>
+    <button class="tab-btn" data-tab="vigenere">VIGENÈRE DECODE</button>
+    <button class="tab-btn" data-tab="utilities">UTILITIES</button>
+  </div>
+
+  <!-- ── Frequency Analysis ───────────────────────────────── -->
+  <div id="panel-frequency" class="tab-panel active">
+    <div class="btn-row">
+      <button class="btn" onclick="runFrequency()">[ ANALYZE ]</button>
+      <span id="freq-meta"></span>
+    </div>
+    <div id="freq-grid" class="freq-grid"></div>
+  </div>
+
+  <!-- ── Caesar Brute Force ───────────────────────────────── -->
+  <div id="panel-caesar" class="tab-panel">
+    <div class="btn-row">
+      <button class="btn" onclick="runCaesar()">[ TRY ALL 25 SHIFTS ]</button>
+    </div>
+    <div id="caesar-out" class="caesar-wrap"></div>
+  </div>
+
+  <!-- ── Vigenère Decode ──────────────────────────────────── -->
+  <div id="panel-vigenere" class="tab-panel">
+    <div class="btn-row">
+      <span style="color:var(--muted);font-size:.78rem;letter-spacing:.12em;">KEY:</span>
+      <input type="text" id="vigKey" placeholder="KEYWORD" />
+      <button class="btn" onclick="runVigenere()">[ DECODE ]</button>
+    </div>
+    <div class="out-label">// OUTPUT</div>
+    <div id="vigenere-out" class="output"></div>
+  </div>
+
+  <!-- ── Utilities ────────────────────────────────────────── -->
+  <div id="panel-utilities" class="tab-panel">
+    <div class="util-bar">
+      <button class="util-tab active" data-util="rot13">ROT13</button>
+      <button class="util-tab" data-util="base64">BASE64</button>
+      <button class="util-tab" data-util="hex">HEX</button>
+    </div>
+
+    <!-- ROT13 -->
+    <div id="util-rot13" class="util-panel active">
+      <div class="btn-row">
+        <button class="btn" onclick="runRot13()">[ APPLY ROT13 ]</button>
+      </div>
+      <div class="out-label">// OUTPUT</div>
+      <div id="rot13-out" class="output"></div>
+    </div>
+
+    <!-- Base64 -->
+    <div id="util-base64" class="util-panel">
+      <div class="btn-row">
+        <button class="btn" onclick="runBase64('encode')">[ ENCODE ]</button>
+        <button class="btn" onclick="runBase64('decode')">[ DECODE ]</button>
+      </div>
+      <div class="out-label">// OUTPUT</div>
+      <div id="base64-out" class="output"></div>
+    </div>
+
+    <!-- Hex -->
+    <div id="util-hex" class="util-panel">
+      <div class="btn-row">
+        <button class="btn" onclick="runHex('encode')">[ TO HEX ]</button>
+        <button class="btn" onclick="runHex('decode')">[ FROM HEX ]</button>
+      </div>
+      <div class="out-label">// OUTPUT</div>
+      <div id="hex-out" class="output"></div>
+    </div>
+  </div>
+
+  <footer>CIPHERBREAKER &mdash; CRYPTANALYSIS TERMINAL</footer>
+</div>
+
+<script>
+  // ── Tab switching ────────────────────────────────────────
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('.util-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.util-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.util-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('util-' + btn.dataset.util).classList.add('active');
+    });
+  });
+
+  // ── Helpers ──────────────────────────────────────────────
+  const getText = () => document.getElementById('cipherInput').value;
+
+  function setOut(id, text, error = false) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'output' + (error ? ' is-error' : '');
+  }
+
+  function esc(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  async function post(url, body) {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return r.json();
+  }
+
+  // ── Frequency Analysis ───────────────────────────────────
+  async function runFrequency() {
+    const text = getText();
+    if (!text.trim()) return;
+    const data = await post('/api/frequency', { text });
+    const { frequencies, total } = data;
+
+    document.getElementById('freq-meta').textContent =
+      total + ' letter' + (total !== 1 ? 's' : '') + ' analyzed';
+
+    const maxPct = Math.max(...Object.values(frequencies).map(f => f.percent), 1);
+    const sorted = Object.entries(frequencies).sort((a, b) => b[1].count - a[1].count);
+
+    document.getElementById('freq-grid').innerHTML = sorted.map(([ltr, info]) => `
+      <div class="freq-row">
+        <span class="freq-ltr">${ltr}</span>
+        <div class="freq-track">
+          <div class="freq-fill" style="width:${(info.percent / maxPct * 100).toFixed(1)}%"></div>
+        </div>
+        <span class="freq-pct">${info.percent}%</span>
+      </div>
+    `).join('');
+  }
+
+  // ── Caesar Brute Force ───────────────────────────────────
+  async function runCaesar() {
+    const text = getText();
+    if (!text.trim()) return;
+    const data = await post('/api/caesar', { text });
+
+    document.getElementById('caesar-out').innerHTML = `
+      <table class="caesar-tbl">
+        <thead><tr><th>SHIFT</th><th>PLAINTEXT CANDIDATE</th></tr></thead>
+        <tbody>
+          ${data.results.map(r => `
+            <tr>
+              <td class="td-shift">ROT-${r.shift}</td>
+              <td>${esc(r.text)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  // ── Vigenère Decode ──────────────────────────────────────
+  async function runVigenere() {
+    const text = getText();
+    const key  = document.getElementById('vigKey').value.trim();
+    if (!text.trim() || !key) return;
+    const data = await post('/api/vigenere', { text, key });
+    data.error
+      ? setOut('vigenere-out', 'ERROR: ' + data.error, true)
+      : setOut('vigenere-out', data.result);
+  }
+
+  // ── ROT13 ────────────────────────────────────────────────
+  async function runRot13() {
+    const text = getText();
+    if (!text.trim()) return;
+    const data = await post('/api/rot13', { text });
+    setOut('rot13-out', data.result);
+  }
+
+  // ── Base64 ───────────────────────────────────────────────
+  async function runBase64(action) {
+    const text = getText();
+    if (!text.trim()) return;
+    const data = await post('/api/base64', { text, action });
+    data.error
+      ? setOut('base64-out', 'ERROR: ' + data.error, true)
+      : setOut('base64-out', data.result);
+  }
+
+  // ── Hex ──────────────────────────────────────────────────
+  async function runHex(action) {
+    const text = getText();
+    if (!text.trim()) return;
+    const data = await post('/api/hex', { text, action });
+    data.error
+      ? setOut('hex-out', 'ERROR: ' + data.error, true)
+      : setOut('hex-out', data.result);
+  }
+</script>
+</body>
+</html>
